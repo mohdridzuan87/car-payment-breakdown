@@ -262,6 +262,8 @@
   }
 
   /* ---------- PDF (A4 portrait, laid out like the Excel sheet) ---------- */
+  var PAYEE = "PANGLIMA CITY MOTOR SDN. BHD.";
+  var PAY_ACCOUNTS = [["PUBLIC BANK", "3136-036-028"], ["RHB BANK", "21241500018921"]];
   function buildPdf(d) {
     var doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
     var F = "helvetica";                      /* Inter (apple.com-like); helvetica if the font file failed to load */
@@ -325,7 +327,22 @@
       y += rh;
     });
     doc.setTextColor(110); doc.setFont(F, "italic"); doc.setFontSize(8);
-    doc.text("Figures are estimates for discussion and are subject to final bank and insurer approval.", L, y + 8);
+    doc.text("Figures are estimates for discussion and are subject to final bank and insurer approval.", L, y + 6);
+
+    /* Payment instructions at the bottom of the page */
+    var py = y + 15;
+    doc.setTextColor(30); doc.setFont(F, "normal"); doc.setFontSize(9.5);
+    doc.text("ALL payment by CHEQUES should be crossed and made payable to ", L, py);
+    var pw = doc.getTextWidth("ALL payment by CHEQUES should be crossed and made payable to ");
+    doc.setFont(F, "bold"); doc.text(PAYEE, L + pw, py);
+    PAY_ACCOUNTS.forEach(function (a, i) {
+      var ay = py + 8 + i * 7;
+      doc.setTextColor(30); doc.setFont(F, "italic"); doc.setFontSize(10); doc.text("Account No.", L, ay);
+      doc.setTextColor(RED[0], RED[1], RED[2]); doc.setFont(F, "bold"); doc.setFontSize(12.5);
+      doc.text(a[0], L + 23, ay); doc.text(a[1], L + 58, ay); doc.text("(" + PAYEE + ")", R, ay, { align: "right" });
+    });
+    doc.setTextColor(95); doc.setFont(F, "normal"); doc.setFontSize(8.5);
+    doc.text("~ YOUR KIND ASSISTANCE IS HIGHLY APPRECIATED ~", L, py + 8 + PAY_ACCOUNTS.length * 7 + 1);
     return doc;
   }
   function fileName(d) {
