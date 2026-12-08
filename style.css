@@ -128,3 +128,5 @@ details.sec[open] > summary { border-bottom: 1px solid var(--line); }
 .drv p { margin: 6px 0; font-size: 14px; line-height: 1.45; }
 .drv .muted { color: var(--muted); font-size: 13px; }
 .drv .bad { color: var(--red); font-size: 13px; word-break: break-word; }
+/* Image export block in the PDF sheet */
+.imgbox { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }

@@ -275,10 +275,10 @@
   /* ---------- PDF (A4 portrait, laid out like the Excel sheet) ---------- */
   var PAYEE = "PANGLIMA CITY MOTOR SDN. BHD.";
   var PAY_ACCOUNTS = [["PUBLIC BANK", "3136-036-028"], ["RHB BANK", "21241500018921"]];
-  function buildPdf(d) {
-    var doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
-    var F = "helvetica";                      /* Inter (apple.com-like); helvetica if the font file failed to load */
-    if (window.INTER_PDF) {
+  function buildPdf(d, target) {
+    var doc = target || new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
+    var F = target ? "Inter" : "helvetica";   /* Inter (apple.com-like); helvetica if the font file failed to load */
+    if (!target && window.INTER_PDF) {
       [["Regular", "normal"], ["Bold", "bold"], ["Italic", "italic"]].forEach(function (s) {
         doc.addFileToVFS("Inter-" + s[0] + ".ttf", window.INTER_PDF[s[0]]); doc.addFont("Inter-" + s[0] + ".ttf", "Inter", s[1]);
       });
@@ -356,6 +356,53 @@
     doc.text("~ YOUR KIND ASSISTANCE IS HIGHLY APPRECIATED ~", L, py + 8 + PAY_ACCOUNTS.length * 7 + 1);
     return doc;
   }
+  /* ---------- Image (Wan 9 Dec 2026): the same layout drawn on a canvas, max 500 KB ----------
+     CanvasDoc answers the handful of jsPDF calls buildPdf uses (mm units, pt font sizes), so the image
+     always matches the PDF. */
+  var IMG_MAX = 500 * 1024;
+  function CanvasDoc(k) {
+    var cv = document.createElement("canvas"); cv.width = Math.round(210 * k); cv.height = Math.round(297 * k);
+    var g = cv.getContext("2d"), fam = "Inter", sty = "normal", pt = 16, lw = 0.2;
+    function col(a) { var r = a[0], gg = a.length > 1 ? a[1] : r, b = a.length > 2 ? a[2] : r; return "rgb(" + r + "," + gg + "," + b + ")"; }
+    function font() { g.font = (sty === "italic" ? "italic 400 " : sty === "bold" ? "700 " : "400 ") + (pt * 0.3528 * k) + "px " + fam + ", Helvetica, Arial, sans-serif"; }
+    g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.textBaseline = "alphabetic"; font();
+    var fill = "#000", stroke = "#000", ink = "#000";
+    return {
+      canvas: cv,
+      setFillColor: function () { fill = col(arguments); }, setDrawColor: function () { stroke = col(arguments); },
+      setTextColor: function () { ink = col(arguments); }, setLineWidth: function (w) { lw = w; },
+      setFont: function (f, st) { sty = st || "normal"; font(); }, setFontSize: function (p) { pt = p; font(); },
+      getTextWidth: function (t) { return g.measureText(String(t)).width / k; },
+      rect: function (x, y, w, h, st) {
+        if (st === "S") { g.strokeStyle = stroke; g.lineWidth = Math.max(1, lw * k); g.strokeRect(x * k, y * k, w * k, h * k); }
+        else { g.fillStyle = fill; g.fillRect(x * k, y * k, w * k, h * k); }
+      },
+      line: function (x1, y1, x2, y2) { g.strokeStyle = stroke; g.lineWidth = Math.max(1, lw * k); g.beginPath(); g.moveTo(x1 * k, y1 * k); g.lineTo(x2 * k, y2 * k); g.stroke(); },
+      text: function (t, x, y, o) { g.fillStyle = ink; g.textAlign = o && o.align === "right" ? "right" : o && o.align === "center" ? "center" : "left"; g.fillText(String(t), x * k, y * k); }
+    };
+  }
+  function canvasBlob(cv, type, q) { return new Promise(function (res) { cv.toBlob(res, type, q); }); }
+  function buildImage(d) {   /* -> Promise<{blob, ext}> : PNG if it fits, else the best JPEG under 500 KB */
+    var ready = document.fonts && document.fonts.load ? Promise.all(["400 40px Inter", "700 40px Inter", "italic 400 40px Inter"].map(function (f) { return document.fonts.load(f); })).catch(function () {}) : Promise.resolve();
+    return ready.then(function () {
+      function tryScale(k) {
+        var cd = CanvasDoc(k); buildPdf(d, cd);
+        return canvasBlob(cd.canvas, "image/png").then(function (png) {
+          if (png && png.size <= IMG_MAX) return { blob: png, ext: "png" };
+          var q = 0.92;
+          function jpg() {
+            return canvasBlob(cd.canvas, "image/jpeg", q).then(function (b) {
+              if (b && b.size <= IMG_MAX) return { blob: b, ext: "jpg" };
+              if (q > 0.62) { q -= 0.06; return jpg(); }
+              return k > 4 ? tryScale(k - 1) : { blob: b, ext: "jpg" };
+            });
+          }
+          return jpg();
+        });
+      }
+      return tryScale(7);      /* 1470 x 2079 px, sharp on phones and when zoomed */
+    });
+  }
   function fileName(d) {
     var s = (d.customer || "customer").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
     return "Payment_Breakdown_" + s + ".pdf";
@@ -365,7 +412,7 @@
     var blob, name;
     try { blob = buildPdf(current.data).output("blob"); name = fileName(current.data); } catch (e) { toast("Could not create PDF: " + e.message); return; }
     var url = URL.createObjectURL(blob), body = $("sheetBody"); body.innerHTML = "";
-    $("sheetTitle").textContent = "Export PDF (A4)"; $("sheet").dataset.drive = "";
+    $("sheetTitle").textContent = "Export PDF / Image (A4)"; $("sheet").dataset.drive = "";
     body.appendChild(el("div", { class: "fname", text: name + "  (" + Math.round(blob.size / 1024) + " KB, A4 1 page)" }));
     body.appendChild(el("a", { class: "primary act", href: url, download: name, text: "Download PDF" }));
     var file = null; try { file = new File([blob], name, { type: "application/pdf" }); } catch (e) { /* old browser */ }
@@ -375,11 +422,30 @@
       body.appendChild(sh);
     }
     body.appendChild(el("a", { class: "primary act sec2", href: url, target: "_blank", rel: "noopener", text: "Open / Print" }));
+    /* Image: made now so Share still counts as the tap (browsers refuse share after a long wait) */
+    var imgBox = el("div", { class: "imgbox" }, [el("div", { class: "fname", text: "Preparing image..." })]);
+    body.appendChild(imgBox);
+    var forData = current.data;
+    buildImage(forData).then(function (r) {
+      if ($("sheet").hidden || current.data !== forData) return;
+      var iname = name.replace(/.pdf$/, "." + r.ext), iurl = URL.createObjectURL(r.blob); imgBox.innerHTML = "";
+      imgBox.appendChild(el("div", { class: "fname", text: iname + "  (" + Math.round(r.blob.size / 1024) + " KB, image)" }));
+      var ifile = null; try { ifile = new File([r.blob], iname, { type: r.blob.type }); } catch (e) { /* old browser */ }
+      if (ifile && navigator.canShare && navigator.canShare({ files: [ifile] })) {
+        var ish = el("button", { class: "primary act", type: "button", text: "Share Image (WhatsApp...)" });
+        ish.addEventListener("click", function () { navigator.share({ files: [ifile], title: iname }).catch(function (e) { if (e.name !== "AbortError") toast("Share failed: " + e.message); }); });
+        imgBox.appendChild(ish);
+      }
+      imgBox.appendChild(el("a", { class: "primary act sec2", href: iurl, download: iname, text: "Download Image" }));
+      $("sheet").dataset.iurl = iurl;
+    }).catch(function (e) { imgBox.innerHTML = ""; imgBox.appendChild(el("div", { class: "fname", text: "Could not make image: " + e.message })); });
     $("sheet").hidden = false; $("sheet").dataset.url = url;
   }
   function closeSheet() {
     $("sheet").hidden = true; $("sheet").dataset.drive = ""; var u = $("sheet").dataset.url;
     if (u) setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+    var iu = $("sheet").dataset.iurl; $("sheet").dataset.iurl = "";
+    if (iu) setTimeout(function () { URL.revokeObjectURL(iu); }, 60000);
   }
   var toastTimer;
   function toast(msg) { var t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 2600); }
