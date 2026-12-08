@@ -115,3 +115,16 @@ details.sec[open] > summary { border-bottom: 1px solid var(--line); }
 .money select.pick { width: 100%; font: inherit; font-size: 21px; font-weight: 700; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--input); color: var(--ink); text-align: right; text-align-last: right; }
 .money select.pick:focus { outline: 2px solid var(--red); background: #fff; }
+
+/* Google Drive sync (Wan 9 Dec 2026, same as VSO Order) */
+.cloudbtn { position: relative; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; background: #fff; }
+.cloudbtn:active { background: #f0f0f2; }
+.cloudbtn svg { width: 22px; height: 20px; display: block; }
+.cloudbtn i { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; background: #c7c7cc; border: 2px solid #fff; }
+.cloudbtn.on i { background: #25D366; }
+.cloudbtn.busy i { background: #ffcc00; }
+.cloudbtn.err i, .cloudbtn.off i { background: #111; }
+.banner { display: block; width: 100%; text-align: left; background: #fff4e5; color: #8a4b00; border: 1px solid #ffd8a8; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 14px; font-weight: 600; }
+.drv p { margin: 6px 0; font-size: 14px; line-height: 1.45; }
+.drv .muted { color: var(--muted); font-size: 13px; }
+.drv .bad { color: var(--red); font-size: 13px; word-break: break-word; }
