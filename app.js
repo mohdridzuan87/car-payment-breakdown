@@ -222,6 +222,7 @@
   }
 
   /* ---------- views ---------- */
+  $("searchBox").addEventListener("input", function () { renderList(); });
   function showList() {
     saveCurrent(); current = null;
     $("listView").hidden = false; $("editView").hidden = true; $("editBar").hidden = true;
@@ -231,6 +232,13 @@
   function renderList() {
     forms.sort(function (a, b) { return b.updated - a.updated; });
     var box = $("orderList"); box.innerHTML = ""; var shown = live(); $("emptyMsg").hidden = shown.length > 0;
+    /* Search by customer name (Wan 9 Dec 2026): shown once there is at least one breakdown */
+    $("searchWrap").hidden = shown.length === 0;
+    var q = ($("searchBox").value || "").trim().toLowerCase();
+    if (q) {
+      shown = shown.filter(function (o) { return String(o.data.customer || "").toLowerCase().indexOf(q) >= 0; });
+      if (!shown.length) box.appendChild(el("p", { class: "empty nomatch", text: "No customer named \"" + $("searchBox").value.trim() + "\"" }));
+    }
     if (SYNC.on && window.Drive && !Drive.connected()) {
       var rb = el("button", { type: "button", class: "banner", text: "☁ Reconnect Google Drive to sync" });
       rb.addEventListener("click", function () { syncNow(true); });

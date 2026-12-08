@@ -130,3 +130,10 @@ details.sec[open] > summary { border-bottom: 1px solid var(--line); }
 .drv .bad { color: var(--red); font-size: 13px; word-break: break-word; }
 /* Image export block in the PDF sheet */
 .imgbox { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+/* Customer search on the list screen */
+.search { position: relative; margin: 0 0 12px; }
+.search input { width: 100%; font: inherit; font-size: 16px; font-weight: 600; padding: 12px 14px 12px 42px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); -webkit-appearance: none; appearance: none; }
+.search input:focus { outline: 2px solid var(--red); outline-offset: -1px; }
+.search input::placeholder { font-weight: 400; color: #9a9aa0; }
+.search-ico { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 17px; opacity: .6; pointer-events: none; }
+.empty.nomatch { margin-top: 24px; }
