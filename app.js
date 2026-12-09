@@ -461,7 +461,7 @@
   /* ---------- Google Drive sync (Wan 9 Dec 2026; same engine as VSO Order) ----------
      Every phone keeps its own copy and the file "Data Payment Breakdown" in the shared Drive folder "SA Hub Data".
      Merge by breakdown id: the newer "updated" wins; deletes travel as markers. A new phone first reads EVERY data file,
-     makes a "(backup YYYY-MM-DD)" copy, then writes the merged list. A file that cannot be read stops the sync with
+     then writes the merged list to the one data file (no dated backup copies, Wan 9 Dec 2026). A file that cannot be read stops the sync with
      nothing written. Sync runs ~2.5 s after a change, when the app opens or comes back, and every minute while open. */
   var SK = "breakdown.drive.set";
   var SYNC = (function () { try { return JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) { return {}; } })();
@@ -552,9 +552,7 @@
         if (st.remote.forms.some(function (o) { return o && o.id && !have[o.id]; })) throw new Error("MERGE_GUARD");
         changed = sig(merged) !== sig(st.remote.forms);
         adopt(merged);
-        if (st.first && st.remote.forms.length) {
-          return Drive.copy(fileId, Drive.fileName() + " (backup " + today() + ")").then(function () { return true; });
-        }
+        if (st.first && st.remote.forms.length) return true;   /* one data file only, no dated backup copies (Wan 9 Dec 2026) */
       }
       return changed || !fileId;
     }).then(function (upload) {
